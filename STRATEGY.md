@@ -20,11 +20,13 @@ locks in once equity reaches 1.02 BTC.
    (regime gate — no falling knives).
 4. Fewer than 6 buys decided so far this window, and at least 40 closes of
    history (warm-up).
-5. The BTC balance can cover the spend (30% of total holdings, after
+5. The BTC balance can cover the spend (50% of total holdings, after
    reserving spends of buys still waiting to fill).
 
-Buy size is 30% of total holdings (E = BTC balance + positions at latest
-close). One open position per asset. Fills land at the next candle's open
+Buy size is 50% of total holdings (E = BTC balance + positions at latest
+close), raised from 30% in v2 (2026-12-08): same washout trigger, bigger
+sleeve — only 5 buys fire, because the balance check binds the 6th at 50%.
+One open position per asset. Fills land at the next candle's open
 with the 0.3% fee, exactly as the replay settles them.
 
 ## Exit (first trigger wins, sell 100%)
@@ -51,8 +53,35 @@ clock, no network — the same candle lines always give the same decisions.
 
 ## Measured behaviour (kit practice window, 2026-12-01–04)
 
-Full window: final 1.0146 BTC, score 1.0102, worst drawdown 0.43%,
-12 trades (6 buys + 6 sells). Positive on every 48-hour sub-window and on
-a mirrored-downtrend stress window (worst drawdown 1.33%, inside the 1.5%
-hard gate). The kit momentum baseline on the same data finishes 0.7880 BTC
-with 21.20% drawdown over 440 trades. Full tables: MEASUREMENTS.md.
+v2 (buy 50%, grade-local, kit process driver, bot run twice): full window
+final 1.0201 BTC, score 1.0142, worst drawdown 0.57%, 10 trades (5 buys +
+5 sells). v1 (buy 30%) on the same window: final 1.0146 BTC, score 1.0102,
+worst drawdown 0.43%, 12 trades. v2 is above v1 on the full window (+0.0040
+score, +0.0055 final) and on both 48-hour sub-windows by final BTC; its
+score on the Dec 2+3 sub-window is a touch below v1's (1.0070 vs 1.0088)
+because the bigger sleeve also deepens the drawdown there. The mirror
+stress window (sign-flipped log-returns, this builder's transform) stays
+inside the gate on the full window: final 0.9949, worst drawdown 1.33%
+(v1: 0.9969 / 0.80%) — inside 1.5% but with only 0.17pp of headroom; the
+40% runner-up scored 1.0121 with mirror drawdown 1.07%. Positive on every
+real sub-window. The kit momentum baseline on the same data finishes
+0.7880 BTC with 21.20% drawdown over 440 trades. Full tables:
+MEASUREMENTS.md.
+
+## Why v2 is sizing, not momentum (the top's 1.429 is not chaseable)
+
+The board top scores 1.429 with 49–50 trades. A perfect-foresight
+all-in DP over the practice window (switch at most once per step, exact
+fill rule, 0.3% per leg) reaches 1.440 with 47 switches — the top IS the
+in-sample optimum, not a transferable rule, and it will not repeat on the
+fresh final window (Dec 11–14). Every momentum shape tested loses on the
+practice window: 15-minute RSI-cross entries finish 0.97 with 3.4%
+drawdown, daily-scale trend entries 0.97–0.99 — the 15-minute ratio
+mean-reverts (lag-1 autocorrelation −0.13 to −0.16 on ETH/SOL), no
+cross-asset lead-lag exists (lag ±1/±2 correlations ≈ 0), and there is no
+close-to-open fill edge (mean gap ≈ 0). Raising the buy cap alone adds
+mirror drawdown without real upside — the washout trigger, not the cap,
+binds (only 6–7 washouts fire in 72h) — and loosening the trigger buys
+worse dips. So v2 takes the honest lever: the same washout trades at
+50% instead of 30% (40% was the safer runner-up: score 1.0121, mirror
+drawdown 1.07%).

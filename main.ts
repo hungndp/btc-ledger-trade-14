@@ -1,4 +1,4 @@
-// Washout Dip Buyer — BTC Ledger (btc-ledger/v1)
+// Washout Dip Buyer v2 — BTC Ledger (btc-ledger/v1)
 //
 // Strategy: extreme-oversold mean reversion on the asset/BTC ratio.
 //   - The bot only buys a washout: RSI(14) <= 35 AND the last 15-minute
@@ -6,7 +6,7 @@
 //   - A regime gate blocks the buy when the asset already fell more than 3%
 //     against BTC over the last 6 hours (no catching a falling knife).
 //   - At most 6 buys in the whole 72-hour window (about 2 per day), each
-//     30% of total holdings, one open position per asset.
+//     50% of total holdings, one open position per asset.
 //   - Exit on the first of: +1.5% from the fill price, -1.0% stop, RSI(14)
 //     back to >= 55, or 32 steps (8 hours) held.
 //   - Profit lock-in: once tracked equity reaches 1.02 BTC, sell everything
@@ -19,13 +19,22 @@
 // touches a balance. No randomness, no time, no network: the same lines
 // always produce the same answers.
 //
-// Backtest (local replica of the house ledger, kit practice window
-// 2026-12-01..04, 288 steps): full window final 1.0146 BTC, score 1.0102,
-// worst drawdown 0.43%, 12 trades; positive on every 48-hour sub-window
-// (worst +0.68%) and on a mirrored downtrend stress window (final 0.9979,
-// worst drawdown 1.33% — inside the 1.5% hard gate). The kit momentum
-// baseline on the same window finishes 0.7880 BTC with 21.20% drawdown
-// over 440 trades. See MEASUREMENTS.md for the full table.
+// v2 change (2026-12-08): buy size 30% -> 50%. Same washout trigger, bigger
+// sleeve (only 5 buys fire: the balance check binds the 6th at 50%). The
+// sweep behind it (sweep_v2*.py in the comp dir): raising the buy cap alone
+// adds mirror-drawdown without real upside (the trigger, not the cap, binds
+// — only 6-7 washouts fire in 72h); loosening the trigger buys worse dips;
+// momentum entries LOSE at every scale tested (15m RSI-cross: final 0.97,
+// DD 3.4%; daily trend: 0.97-0.99) — the 15m ratio mean-reverts, chasing
+// strength buys tops, exactly like the kit momentum baseline (0.788,
+// DD 21%). The board top's 1.429 with 49-50 trades is the in-sample DP
+// optimum (perfect-foresight all-in DP on the practice window: 1.440, 47
+// switches) — not a transferable rule, so it is not chased; the honest
+// lever is sizing on the same edge. Grade-local (kit, process driver, bot
+// run twice): score 1.014221, final 1.020065 BTC, worst drawdown 0.5728%,
+// 10 trades — above v1 (1.010241 / 1.014569 / 0.4266% / 12). The 40%
+// runner-up scored 1.012069 with a safer mirror drawdown (1.07% vs 1.33%);
+// 50% was picked for the clearly higher score. See MEASUREMENTS.md.
 
 const STEP_MS = 15 * 60_000;
 const START_PBTC = 1_000_000_000_000n;
@@ -38,7 +47,7 @@ const RSI_BUY = 35;
 const RSI_SELL = 55;
 const Z_WINDOW = 24;
 const Z_BUY = -1.5;
-const BUY_PCT = 30;
+const BUY_PCT = 50;
 const TAKE_PROFIT = 0.015;
 const STOP_LOSS = 0.01;
 const HOLD_MAX_STEPS = 32;

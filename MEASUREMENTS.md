@@ -101,3 +101,90 @@ Dev PnL **positive (+1.46%)** and worst drawdown **0.43% on real data /
 (parent decision). Risks: the final window (Dec 11–14) is fresh data; if
 alts crash hard vs BTC the expected outcome is ~breakeven (mirror test),
 not a blow-up, because sizing is capped at 30% × 6 buys with a −1.0% stop.
+
+---
+
+## v2 (2026-12-08) — buy size 30% → 50%
+
+Sweep: `sweep_v2.py` (one-factor), `sweep_v2b.py` (momentum mode),
+`sweep_v2c.py` (combos + daily trend), `sweep_v2d.py` (structural
+variants), `diag_v2.py` (gap / autocorrelation / lead-lag / buy-and-hold /
+foresight bound), `dp_opt.py` (in-sample DP optimum). All in the comp dir.
+
+### Sizing curve (grade-local, kit process driver, bot run twice — authoritative)
+
+| BUY_PCT | Score | Final BTC | Worst DD | Trades |
+|---|---|---|---|---|
+| 30% (v1) | 1.010241 | 1.014569 | 0.4266% | 12 |
+| 35% | 1.011952 | 1.017012 | 0.4976% | 12 |
+| 40% | 1.012069 | 1.017857 | 0.5685% | 12 |
+| 45% | 1.011001 | 1.017508 | 0.6395% | 12 |
+| **50% (v2)** | **1.014221** | **1.020065** | **0.5728%** | **10** |
+
+v2 grade-local detail: score 1014221456007 pBTC, final 1020064503292 pBTC,
+worst drawdown 5728 millionths, 10 trades (ETH 2, SOL 2, RAY 6), 0 of 864
+decisions rejected, L1 regrade reproduced byte for byte. Backtest agrees
+exactly (1.014221) — no threshold-flip artifact at 50%.
+
+### v2 backtest windows (local replica; grade-local FULL agrees exactly)
+
+| Window | Final BTC | Score | Worst DD | Trades |
+|---|---|---|---|---|
+| FULL practice (288 steps) | **1.020065** | **1.014221** | **0.573%** | **10 (5 buys + 5 sells)** |
+| W0–192 (Dec 1+2, flat) | 1.011380 | 1.005446 | 0.587% | 6 |
+| W96–288 (Dec 2+3, rally) | 1.012754 | 1.006953 | 0.573% | 8 |
+| MIRROR full (this builder's transform) | 0.994878 | 0.981617 | 1.333% | 12 |
+| SHUFFLED (seed 7) | 1.006317 | 0.996418 | 0.984% | 6 |
+
+Runner-up 40% (grade-local 1.012069 / 1.017857 / 0.5685% / 12 trades;
+mirror full DD 1.067%) is the safer pick; 50% was chosen for the clearly
+higher score (+0.0040 over v1 vs +0.0018 for 40%).
+
+### Falsified levers (all measured, none shipped)
+
+- **More trades via a higher buy cap:** cap 9 at 30% gives FULL 1.013242
+  but mirror full DD 1.597% — fails the 1.5% gate. The trigger, not the
+  cap, binds (only 6–7 washouts fire in 72h).
+- **Looser washout trigger:** RSI ≤ 40 → FULL 1.0033; RSI ≤ 45 → 0.9987.
+  Worse dips, worse score.
+- **15m momentum (RSI-cross 50):** FULL final 0.970, DD 3.42%, 34 trades.
+  Daily-scale trend entries: 0.97–0.99. Both lose — the 15m ratio
+  mean-reverts (lag-1 autocorrelation −0.13 ETH / −0.16 SOL), no
+  cross-asset lead-lag (lag ±1/±2 ≈ 0), no close→open fill edge (mean
+  gap ≈ 0). Same disease as the kit momentum baseline (0.788, DD 21%).
+- **Deep trigger (RSI ≤ 28, no z):** FULL 1.005–1.010, shuffle collapses
+  to 0.94. Tiered caps, one-buy-per-step, scale-out exits: no gain.
+- **The top's 1.429 is not a lever:** perfect-foresight all-in DP on the
+  practice window reaches 1.440 with 47 switches — the top (1.429,
+  49–50 trades) IS the in-sample optimum. It cannot repeat on the fresh
+  final window. Best general-rule reference: buy-and-hold 100% ETH scores
+  1.069 (DD 1.81%).
+
+### Residual: backtest vs grade-local divergence at 40%/45%
+
+`backtest.py` fills all pending orders at the start of each step; the real
+`main.ts` settles per-asset as each line arrives, so the equity seen by
+later lines in the same step differs — and its lock-in branch returns a
+sell without recording `pending_sell`, so it repeats the sell every step
+while equity stays ≥ 1.02 (the Ledger drops the duplicates, but the
+decision timing shifts). At 40% the two disagree (backtest 1.013663 vs
+grade-local 1.012069: ETH's lock-in sell lands a step later in the
+backtest); at 45% likewise (1.012745 vs 1.011001). At 30% (v1), 35% and
+50% they agree exactly. Lesson for future sweeps: treat backtest numbers
+as a screen only — the selection must be confirmed by grade-local, and
+the backtest's lock-in branch should set `pending_sell` like `main.ts`
+does. The v2 selection (50%) is unaffected: both measures agree exactly.
+
+### Run-gate (v2, `driver_gate.py`)
+
+Clean copy of `entry/` to /tmp, run with cwd=/, stdin = 864
+practice-window lines, twice: run 1 exit 0, 864 answers, 0 bytes stderr;
+run 2 exit 0, output byte-identical (sha256 prefix `6656cc0732a73c9f` both
+runs, as printed by the driver). Grade-local on the final
+50% entry: score 1014221456007 pBTC, final 1020064503292 pBTC, DD 5728
+ppm, 10 trades, 0 rejected, L1 regrade reproduced byte for byte,
+result_sha256 `af3acf4ed9a7f1af90affa8b34fc53e053cd027dba6b5955249911dfd7831594`,
+action_log_sha256 `8af15fbc63547ab1f5e71b532e673ec38278974302b0b98ec67a0c90613ec903`.
+Grade-local's own double run is the run-gate equivalent for this
+stdin-streaming harness (per the v1 note: finish-one.py's generic
+run-gate times out because the bot waits for stdin EOF by design).

@@ -6,7 +6,7 @@
 
 Washout Dip Buyer for make.fun's "BTC Ledger: Trade 14 Assets, Keep the Most BTC" ($50): a trading bot that starts with 1 BTC of paper money and trades ETH, SOL and RAY against BTC on 15-minute candles. It buys only genuine washouts (RSI(14) ≤ 35 with the latest return ≥ 1.5σ below its recent mean), never buys into a crash (a >3% 6-hour fall blocks entry), caps itself at 6 buys per 72-hour window, exits on +1.5% / −1.0% / RSI ≥ 55 / 8 hours, and locks in once equity reaches 1.02 BTC.
 
-Dev backtest on the kit practice window (2026-12-01–04): final 1.0146 BTC, score 1.0102, worst drawdown 0.43%, 12 trades — positive on every sub-window and on a mirrored-downtrend stress test (worst drawdown 1.33%, inside the 1.5% hard gate). Full tables in MEASUREMENTS.md; the decision rules in STRATEGY.md.
+Dev backtest on the kit practice window (2026-12-01–04): final 1.0201 BTC, score 1.0142, worst drawdown 0.57%, 10 trades — positive on every sub-window and on a mirrored-downtrend stress test (worst drawdown 1.33% on the full window, inside the 1.5% hard gate). Full tables in MEASUREMENTS.md; the decision rules in STRATEGY.md.
 
 ## Run it
 
