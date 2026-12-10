@@ -1,5 +1,9 @@
 # btc-ledger-trade-14 — Washout Dip Buyer v3
 
+[![make.fun](https://make.fun/badge/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4.svg)](https://make.fun/c/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4)
+[![make.fun rank](https://make.fun/badge/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4/hungndp/btc-ledger-trade-14/rank.svg)](https://make.fun/c/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4)
+[![make.fun reward](https://make.fun/badge/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4/hungndp/btc-ledger-trade-14/reward.svg)](https://make.fun/c/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4)
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/hungndp/btc-ledger-trade-14/blob/main/LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.18-brightgreen.svg)](https://nodejs.org)
 [![make.fun](https://img.shields.io/badge/make.fun-btc--ledger%2Fv1-orange.svg)](https://make.fun)
